@@ -20,7 +20,7 @@ Boundary Learning for Texture-Poor Industrial Parts
     |
     <a href="https://arxiv.org/abs/2606.21594">arXiv</a>
     |
-    IEEE Paper Coming Soon
+    Paper Coming Soon
 </p>
 
 <p align="center">
