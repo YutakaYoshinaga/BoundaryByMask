@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+artifacts/
+outputs/
+checkpoints/*.pt
+!checkpoints/.gitkeep
+data/train/images/*
+data/train/masks/*
+data/query/images/*
+!data/train/images/.gitkeep
+!data/train/masks/.gitkeep
+!data/query/images/.gitkeep

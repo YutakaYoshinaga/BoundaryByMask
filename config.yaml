@@ -1,0 +1,40 @@
+# Paths to SAM 2. The config name is resolved by SAM 2/Hydra.
+sam2_config: configs/sam2.1/sam2.1_hiera_l.yaml
+sam2_checkpoint: checkpoints/sam2.1_hiera_large.pt
+
+# Image encoder and SDF head. These are the values used by the experiment code.
+target_long_side: 1792
+head_depth: 7
+hidden_channels: 128
+epochs: 100
+batch_size: 1
+learning_rate: 0.0003
+weight_decay: 0.0001
+loss: smooth_l1
+boundary_band: 0.15
+boundary_weight: 3.0
+eikonal_weight: 0.05
+seed: 42
+
+# The SDF truncation distance is estimated from the training masks and clipped
+# to this interval.
+clip_alpha: 0.30
+clip_min_px: 30.0
+clip_max_px: 140.0
+
+# Object localization with a DINOv3 prototype made from the training masks.
+use_object_crop: true
+dino_model: facebook/dinov3-vitb16-pretrain-lvd1689m
+dino_long_side: 630
+dino_threshold: null       # null = 60th percentile, as in the experiment code
+dino_min_area: 800
+
+# SDF-to-instance decoder.
+tau_object_fallback: 0.55
+tau_calibration_images: 2
+tau_calibration_min_area: 2000
+min_instance_area: 10000
+# Grow from the calibrated interior seeds to the predicted zero-level boundary.
+tau_grow: 0.0
+expand_px: -1
+edge_weight: -1.0

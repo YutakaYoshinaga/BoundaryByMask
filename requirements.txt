@@ -1,0 +1,16 @@
+# Core numerical and image-processing dependencies
+numpy>=1.24
+opencv-python-headless>=4.8
+scipy>=1.10
+scikit-image>=0.21
+Pillow>=10
+PyYAML>=6
+tqdm>=4.66
+
+# Deep-learning and feature-extractor dependencies
+torch>=2.1
+torchvision>=0.16
+transformers>=4.57.1
+
+# Official Segment Anything 2 implementation
+sam2 @ git+https://github.com/facebookresearch/sam2.git
