@@ -1,11 +1,9 @@
-# Boundary-by-Mask (BbM)
+# Boundary-by-Mask: Few-Shot Instance Segmentation with Mask-Conditioned Boundary Learning for Texture-Poor Industrial Parts
 
 > **Status:** Accepted to the 2026 IEEE/RSJ International Conference on
 > Intelligent Robots and Systems (**IROS 2026**).
 
-Public, single-path implementation of **Boundary-by-Mask: Few-Shot
-Instance Segmentation with Mask-Conditioned Boundary Learning for
-Texture-Poor Industrial Parts**.
+Public, single-path implementation of the Boundary-by-Mask (BbM) method.
 
 This directory is intentionally separate from the experimental code. It keeps
 the numerical operations used by the experiments, while removing sweeps,
