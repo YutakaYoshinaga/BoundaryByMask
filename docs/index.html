@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#13111c">
+    <meta
+      name="description"
+      content="Boundary-by-Mask is a few-shot instance segmentation framework for texture-poor industrial parts, accepted to IROS 2026."
+    >
+    <meta property="og:title" content="Boundary-by-Mask — IROS 2026">
+    <meta
+      property="og:description"
+      content="Few-shot instance segmentation with mask-conditioned boundary learning for texture-poor industrial parts."
+    >
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="assets/qualitative-results.jpg">
+    <title>Boundary-by-Mask — IROS 2026</title>
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="nav shell" aria-label="Primary navigation">
+        <a class="brand" href="#top" aria-label="Boundary-by-Mask home">
+          <img src="assets/mark.svg" alt="" width="34" height="34">
+          <span>Boundary-by-Mask</span>
+        </a>
+        <div class="nav-links">
+          <a href="#method">Method</a>
+          <a href="#results">Results</a>
+          <a href="#citation">Citation</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero shell" id="top">
+        <div class="hero-copy">
+          <p class="venue"><span></span>IROS 2026 · Accepted Paper</p>
+          <h1>Boundary-by-Mask</h1>
+          <p class="subtitle">
+            Few-Shot Instance Segmentation with Mask-Conditioned Boundary
+            Learning for Texture-Poor Industrial Parts
+          </p>
+          <div class="authors" aria-label="Authors">
+            <span>Yutaka Yoshinaga<sup>1</sup></span>
+            <span>Naoya Chiba<sup>2</sup></span>
+            <span>Koichi Hashimoto<sup>1</sup></span>
+          </div>
+          <p class="affiliations">
+            <sup>1</sup>Tohoku University&nbsp;&nbsp;·&nbsp;&nbsp;
+            <sup>2</sup>Osaka University
+          </p>
+          <div class="actions">
+            <a class="button primary" href="https://arxiv.org/abs/2606.21594">
+              <span class="button-icon" aria-hidden="true">↗</span> Paper
+            </a>
+            <a class="button secondary" href="https://github.com/YutakaYoshinaga/BoundaryByMask">
+              <span class="button-icon code-icon" aria-hidden="true">&lt;/&gt;</span> Code
+            </a>
+            <a class="button ghost" href="#citation">BibTeX</a>
+          </div>
+        </div>
+
+        <figure class="hero-figure paper-figure">
+          <div class="image-frame portrait-frame">
+            <img
+              src="assets/mask-conditioned-flexibility.jpg"
+              alt="Object-level and part-level segmentation are selected by changing the reference instance mask."
+              width="850"
+              height="920"
+            >
+          </div>
+          <figcaption>
+            One pipeline, task-specific instance definitions—from whole
+            objects to individual parts.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="statement-section">
+        <div class="shell statement-grid">
+          <p class="section-kicker">The central idea</p>
+          <div>
+            <h2>The mask is the interface.</h2>
+            <p class="lead">
+              Industrial tasks disagree on what counts as an instance. BbM
+              changes the segmentation target through a few reference masks,
+              while keeping the foundation encoders frozen and training only
+              a lightweight boundary-aware head.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section shell" id="method">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Method</p>
+            <h2>Learn the boundary,<br>not the appearance.</h2>
+          </div>
+          <p>
+            Given only a few RGB–mask pairs, Boundary-by-Mask predicts a
+            signed distance field (SDF) whose zero level set describes the
+            requested instance boundaries. The resulting surfaces are decoded
+            into instance masks using SDF-guided reconstruction.
+          </p>
+        </div>
+
+        <div class="method-steps" aria-label="Boundary-by-Mask pipeline">
+          <article>
+            <span class="step-number">01</span>
+            <p class="step-phase">Offline · Object</p>
+            <h3>Collect object features</h3>
+            <p>DINOv3 features inside the reference masks form a compact object prototype.</p>
+          </article>
+          <article>
+            <span class="step-number">02</span>
+            <p class="step-phase">Offline · SDF</p>
+            <h3>Train the SDF head</h3>
+            <p>A pixel-wise shallow MLP learns boundary-aware SDFs on frozen SAM2 features.</p>
+          </article>
+          <article>
+            <span class="step-number">03</span>
+            <p class="step-phase">Online · Object</p>
+            <h3>Localize the query</h3>
+            <p>Cosine similarity with the prototype isolates the corresponding object region.</p>
+          </article>
+          <article>
+            <span class="step-number">04</span>
+            <p class="step-phase">Online · SDF</p>
+            <h3>Reconstruct instances</h3>
+            <p>The predicted SDF seeds and guides watershed-based instance reconstruction.</p>
+          </article>
+        </div>
+
+        <figure class="paper-figure wide-figure">
+          <div class="image-frame">
+            <img
+              src="assets/method-overview.jpg"
+              alt="Boundary-by-Mask pipeline with offline object and SDF training branches and online localization and reconstruction branches."
+              width="1740"
+              height="970"
+              loading="lazy"
+            >
+          </div>
+          <figcaption><strong>Method overview.</strong> Offline/online × object/SDF yields four complementary blocks.</figcaption>
+        </figure>
+      </section>
+
+      <section class="section results-section" id="results">
+        <div class="shell">
+          <div class="section-heading compact">
+            <div>
+              <p class="section-kicker">Results</p>
+              <h2>Precise separation<br>with few references.</h2>
+            </div>
+            <p>
+              Boundary supervision remains effective when texture, color, and
+              contextual cues are weak. The same design handles rigid parts,
+              deformable tubes, bottles, and food items.
+            </p>
+          </div>
+
+          <div class="metrics" aria-label="Results at ten references">
+            <div class="metric">
+              <span class="metric-value">0.53</span>
+              <span class="metric-name">COCO AP<sub>50:95</sub></span>
+            </div>
+            <div class="metric">
+              <span class="metric-value">0.80</span>
+              <span class="metric-name">AP<sub>50</sub></span>
+            </div>
+            <div class="metric">
+              <span class="metric-value">0.66</span>
+              <span class="metric-name">AP<sub>75</sub></span>
+            </div>
+            <div class="metric accent">
+              <span class="metric-value">0.92</span>
+              <span class="metric-name">mIoU</span>
+            </div>
+          </div>
+          <p class="metric-note">BbM with MLP7 at <em>K</em> = 10 reference pairs.</p>
+
+          <figure class="paper-figure wide-figure results-figure">
+            <div class="image-frame">
+              <img
+                src="assets/qualitative-results.jpg"
+                alt="Qualitative Boundary-by-Mask results showing query images, predicted SDF maps, and instance-mask overlays."
+                width="1580"
+                height="540"
+                loading="lazy"
+              >
+            </div>
+            <figcaption><strong>Boundary-aware outputs.</strong> Query image, predicted SDF, and reconstructed instance overlay.</figcaption>
+          </figure>
+
+          <div class="result-grid">
+            <figure class="paper-figure">
+              <div class="image-frame">
+                <img
+                  src="assets/baseline-comparison.jpg"
+                  alt="Qualitative comparison of Boundary-by-Mask against segmentation baselines on tubes, fried chicken, and screws."
+                  width="1510"
+                  height="720"
+                  loading="lazy"
+                >
+              </div>
+              <figcaption><strong>Cross-method comparison.</strong> BbM consistently separates ambiguous instances.</figcaption>
+            </figure>
+            <figure class="paper-figure granularity-figure">
+              <div class="image-frame">
+                <img
+                  src="assets/granularity-results.jpg"
+                  alt="Input images with Boundary-by-Mask outputs at object-level and part-level granularity."
+                  width="600"
+                  height="700"
+                  loading="lazy"
+                >
+              </div>
+              <figcaption><strong>Mask-conditioned flexibility.</strong> Only the reference target changes.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section shell abstract-section" id="abstract">
+        <div class="section-heading compact">
+          <div>
+            <p class="section-kicker">Abstract</p>
+            <h2>Boundary-aware few-shot segmentation.</h2>
+          </div>
+          <p>
+            Boundary-by-Mask addresses application-specific instance
+            segmentation in industrial scenes where appearance cues are weak.
+            A frozen foundation-model encoder provides dense features, while a
+            lightweight pixel-wise head learns a signed distance field from a
+            few RGB–mask references. By explicitly estimating contours and
+            reconstructing surfaces from the SDF, BbM separates instances on
+            low-texture, color-uniform objects and changes output granularity
+            simply by replacing the reference masks.
+          </p>
+        </div>
+      </section>
+
+      <section class="section citation-section" id="citation">
+        <div class="shell citation-grid">
+          <div>
+            <p class="section-kicker light">Citation</p>
+            <h2>If you find this work useful, please cite:</h2>
+          </div>
+          <div class="code-wrap">
+            <button class="copy-button" type="button" data-copy-target="bibtex">Copy BibTeX</button>
+            <pre id="bibtex"><code>@inproceedings{yoshinaga2026boundary,
+  title     = {Boundary-by-Mask: Few-Shot Instance Segmentation with
+               Mask-Conditioned Boundary Learning for Texture-Poor
+               Industrial Parts},
+  author    = {Yoshinaga, Yutaka and Chiba, Naoya and Hashimoto, Koichi},
+  booktitle = {2026 IEEE/RSJ International Conference on Intelligent
+               Robots and Systems (IROS)},
+  year      = {2026}
+}</code></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <p>Boundary-by-Mask · IROS 2026</p>
+        <p>Yoshinaga · Chiba · Hashimoto</p>
+      </div>
+    </footer>
+  </body>
+</html>

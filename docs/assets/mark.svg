@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Boundary-by-Mask mark">
+  <rect width="64" height="64" rx="16" fill="#2d153e"/>
+  <path d="M13 42c7-2 7-22 17-22s8 24 21 18" fill="none" stroke="#f09b58" stroke-width="5" stroke-linecap="round"/>
+  <path d="M13 34c8-2 9-14 17-14s9 15 21 11" fill="none" stroke="#b9d8ee" stroke-width="3" stroke-linecap="round"/>
+</svg>
