@@ -48,6 +48,9 @@ data/
         └── query_002.png
 ```
 
+The repository includes a small test dataset in this layout so the training and
+inference commands can be exercised immediately after setup.
+
 Each reference image and mask must have the same stem. For compatibility with
 the experiment dataset, `part_<image-stem>.png` is also accepted.
 
