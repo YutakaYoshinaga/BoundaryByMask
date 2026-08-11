@@ -18,7 +18,9 @@ Boundary Learning for Texture-Poor Industrial Parts
     |
     <a href="https://github.com/YutakaYoshinaga/BoundaryByMask">Code</a>
     |
-    Paper Coming Soon
+    <a href="https://arxiv.org/abs/2606.21594">arXiv</a>
+    |
+    IEEE Paper Coming Soon
 </p>
 
 <p align="center">
@@ -215,14 +217,18 @@ python -m pip install pytest
 If you find this work useful, please cite:
 
 ```bibtex
-@inproceedings{yoshinaga2026boundary,
-  title     = {Boundary-by-Mask: Few-Shot Instance Segmentation with
-               Mask-Conditioned Boundary Learning for Texture-Poor
-               Industrial Parts},
-  author    = {Yoshinaga, Yutaka and Chiba, Naoya and Hashimoto, Koichi},
-  booktitle = {2026 IEEE/RSJ International Conference on Intelligent
-               Robots and Systems (IROS)},
-  year      = {2026}
+@misc{yoshinaga2026boundary,
+  title         = {Boundary-by-Mask: Few-Shot Instance Segmentation with
+                   Mask-Conditioned Boundary Learning for Texture-Poor
+                   Industrial Parts},
+  author        = {Yoshinaga, Yutaka and Chiba, Naoya and Hashimoto, Koichi},
+  year          = {2026},
+  eprint        = {2606.21594},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  doi           = {10.48550/arXiv.2606.21594},
+  url           = {https://arxiv.org/abs/2606.21594},
+  note          = {Accepted to IROS 2026}
 }
 ```
 
