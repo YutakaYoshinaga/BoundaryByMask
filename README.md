@@ -1,5 +1,8 @@
 # Boundary-by-Mask (BbM)
 
+> **Status:** Accepted to the 2026 IEEE/RSJ International Conference on
+> Intelligent Robots and Systems (**IROS 2026**).
+
 Public, single-path implementation of **Boundary-by-Mask: Few-Shot
 Instance Segmentation with Mask-Conditioned Boundary Learning for
 Texture-Poor Industrial Parts**.
@@ -166,6 +169,9 @@ python -m pip install pytest
 ```
 
 ## Paper
+
+Accepted to the **2026 IEEE/RSJ International Conference on Intelligent
+Robots and Systems (IROS 2026)**.
 
 Yutaka Yoshinaga, Naoya Chiba, and Koichi Hashimoto,
 "Boundary-by-Mask: Few-Shot Instance Segmentation with Mask-Conditioned
