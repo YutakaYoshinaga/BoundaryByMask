@@ -8,8 +8,8 @@ PyYAML>=6
 tqdm>=4.66
 
 # Deep-learning and feature-extractor dependencies
-torch>=2.1
-torchvision>=0.16
+torch>=2.5.1
+torchvision>=0.20.1
 transformers>=4.57.1
 
 # Official Segment Anything 2 implementation

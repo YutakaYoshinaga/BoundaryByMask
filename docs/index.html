@@ -16,6 +16,7 @@
     <meta property="og:type" content="website">
     <meta property="og:image" content="assets/qualitative-results.jpg">
     <title>Boundary-by-Mask — IROS 2026</title>
+    <link rel="canonical" href="https://yutakayoshinaga.github.io/BoundaryByMask-website/">
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
     <link rel="stylesheet" href="styles.css">
     <script src="script.js" defer></script>
@@ -59,7 +60,7 @@
             <a class="button primary" href="https://arxiv.org/abs/2606.21594">
               <span class="button-icon" aria-hidden="true">↗</span> arXiv
             </a>
-            <span class="button disabled" aria-label="paper coming soon">Paper · Coming soon</span>
+            <span class="button disabled" aria-label="IEEE paper link coming soon">IEEE Paper · Coming soon</span>
             <a class="button secondary" href="https://github.com/YutakaYoshinaga/BoundaryByMask">
               <span class="button-icon code-icon" aria-hidden="true">&lt;/&gt;</span> Code
             </a>
@@ -185,7 +186,7 @@
               <span class="metric-name">mIoU</span>
             </div>
           </div>
-          <p class="metric-note">BbM with MLP7 at <em>K</em> = 10 reference pairs.</p>
+          <p class="metric-note">Paper evaluation (Table II): BbM with MLP7 at <em>K</em> = 10 reference pairs.</p>
 
           <figure class="paper-figure wide-figure results-figure">
             <div class="image-frame">
@@ -223,7 +224,7 @@
                   loading="lazy"
                 >
               </div>
-              <figcaption><strong>Mask-conditioned flexibility.</strong> Only the reference target changes.</figcaption>
+              <figcaption><strong>Mask-conditioned flexibility.</strong> Change the reference masks and retrain the SDF head.</figcaption>
             </figure>
           </div>
         </div>
@@ -243,7 +244,7 @@
             few RGB–mask references. By explicitly estimating contours and
             reconstructing surfaces from the SDF, BbM separates instances on
             low-texture, color-uniform objects and changes output granularity
-            simply by replacing the reference masks.
+            by replacing the reference masks and retraining the head.
           </p>
         </div>
       </section>

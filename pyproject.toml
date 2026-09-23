@@ -8,13 +8,14 @@ version = "0.1.0"
 description = "Few-shot part segmentation by regressing a signed distance field"
 readme = "README.md"
 requires-python = ">=3.10"
+license = {file = "LICENSE"}
 dependencies = [
   "numpy>=1.24",
   "opencv-python-headless>=4.8",
   "scipy>=1.10",
   "scikit-image>=0.21",
-  "torch>=2.1",
-  "torchvision>=0.16",
+  "torch>=2.5.1",
+  "torchvision>=0.20.1",
   "transformers>=4.57.1",
   "Pillow>=10",
   "PyYAML>=6",

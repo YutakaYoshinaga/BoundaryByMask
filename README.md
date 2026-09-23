@@ -4,7 +4,7 @@ Boundary Learning for Texture-Poor Industrial Parts
 </h1>
 
 <p align="center">
-    Yutaka Yoshinaga · Naoya Chiba · Koichi Hashimoto
+    Yutaka Yoshinaga<sup>1</sup> · Naoya Chiba<sup>2</sup> · Koichi Hashimoto<sup>1</sup>
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@ Boundary Learning for Texture-Poor Industrial Parts
     |
     <a href="https://arxiv.org/abs/2606.21594">arXiv</a>
     |
-    Paper Coming Soon
+    IEEE Paper · Coming soon
 </p>
 
 <p align="center">
@@ -29,35 +29,22 @@ Boundary Learning for Texture-Poor Industrial Parts
 
 ## Introduction
 
-This repository provides a public, single-path implementation of
-**Boundary-by-Mask (BbM)**. BbM performs few-shot instance segmentation for
-texture-poor industrial parts by learning mask-conditioned boundaries from a
-small number of RGB-mask reference pairs.
+**Boundary-by-Mask (BbM)** performs few-shot instance segmentation for
+texture-poor industrial parts from a small number of RGB images and color
+instance masks. It trains a lightweight boundary-prediction head on frozen
+SAM2 features and uses DINOv3 for object localization.
 
-The code is intentionally separated from the original experiment directory. It
-keeps the same numerical behavior used in the experiments while removing
-sweeps, ablations, dataset-specific paths, evaluation runners, and duplicated
-scripts.
-
-### Key Components
-
-- **Object localization:** DINOv3 features inside the reference masks are
-  averaged into an object prototype and matched to query images.
-- **Boundary learning:** color instance masks are converted into truncated
-  signed distance fields (SDFs), and a lightweight MLP7 head is trained on
-  frozen SAM2 features.
-- **Instance reconstruction:** the predicted SDF initializes and guides a
-  watershed reconstruction to produce instance masks.
-- **Mask-conditioned granularity:** replacing the reference masks changes the
-  target definition, such as object-level or part-level segmentation.
+To change the segmentation target, such as whole objects or individual parts,
+change the reference masks and retrain the head.
 
 <p align="center">
     <img src="./docs/assets/qualitative-results.jpg" width="90%">
 </p>
 
-## Prepare
+## Installation
 
-Python 3.10+ and an NVIDIA GPU with CUDA-capable PyTorch are recommended.
+Python 3.10+ is required. An NVIDIA GPU with CUDA-enabled PyTorch is recommended.
+Install PyTorch 2.5.1+ and torchvision 0.20.1+ to meet SAM2 requirements.
 
 Create an environment:
 
@@ -71,6 +58,7 @@ Install PyTorch for your CUDA environment by following the
 Then install the remaining dependencies and BbM:
 
 ```bash
+git clone https://github.com/YutakaYoshinaga/BoundaryByMask.git
 cd BoundaryByMask
 python -m pip install -r requirements.txt
 python -m pip install -e . --no-deps
@@ -85,10 +73,19 @@ sam2_config: configs/sam2.1/sam2.1_hiera_l.yaml
 sam2_checkpoint: /absolute/path/to/sam2.1_hiera_large.pt
 ```
 
-DINOv3 weights are downloaded from Hugging Face automatically on the first
-training or inference run. Internet access is required for that first run.
+Before running BbM, request access to
+[`facebook/dinov3-vitb16-pretrain-lvd1689m`](https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m)
+on Hugging Face and accept its access conditions. Once access is granted,
+authenticate with a token from that account that can read the model:
 
-Verify the installation:
+```bash
+hf auth login
+```
+
+DINOv3 weights are downloaded automatically on the first run and cached locally.
+Internet access and model access are required for that download.
+
+Check that the packages can be imported (this does not load model weights):
 
 ```bash
 python -c "import bbm, cv2, sam2, torch, transformers; print('BbM setup OK')"
@@ -96,8 +93,10 @@ python -c "import bbm, cv2, sam2, torch, transformers; print('BbM setup OK')"
 
 ## Quick Start
 
-The repository includes a small test dataset under `data/`, so the full
-training and inference workflow can be exercised immediately after setup.
+The repository includes 10 reference image/mask pairs and one query image under
+`data/`. Run the commands below from the repository root after completing setup.
+This sample demonstrates training and inference; it is not the full evaluation
+dataset used for the paper.
 
 Train BbM from the provided reference pairs:
 
@@ -155,16 +154,47 @@ data/
         └── query_002.png
 ```
 
-Each reference image and mask must have the same stem. For compatibility with
-the experiment dataset, `part_<image-stem>.png` is also accepted.
+Each reference image and mask must have the same filename stem (for example,
+`image_001.jpg` and `image_001.png`). `part_<image-stem>.png` is also accepted,
+as in the bundled sample.
 
 Mask format:
 
 - black `(0, 0, 0)` is background;
-- every non-black color is one instance;
+- use one distinct foreground color per instance within each image;
 - instances that should be learned as separate surfaces must use different
   colors;
-- image and mask dimensions must match.
+- image and mask dimensions must match;
+- save masks as lossless PNGs with solid colors and no antialiasing;
+- avoid near-black colors and similar colors: preprocessing removes dark pixels
+  and quantizes each RGB channel in steps of 8.
+
+Mask preprocessing also smooths boundaries and removes small regions, so very
+thin or small annotated parts may be removed. Query images do not need masks.
+Replace the sample references with your own paired images and masks, then rerun
+training and inference.
+
+## Configuration
+
+For the bundled sample, start with `config.yaml` and set the SAM2 checkpoint
+path as described in Installation. Relative checkpoint paths are resolved from
+the directory containing the configuration file.
+
+For your own data, the main settings are:
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `epochs` | `100` | Number of training epochs. |
+| `target_long_side` | `1792` | SAM2 input size; larger inputs require more memory. Keep this consistent between training and inference. |
+| `dino_threshold` | `null` | Object-localization similarity threshold; `null` uses the 60th percentile. |
+| `min_instance_area` | `10000` | Minimum seed and output-instance area in original-image pixels. Smaller objects may require a lower value. |
+| `tau_grow` | `0.0` | SDF threshold that limits watershed growth. |
+
+The SDF seed threshold (`tau_object`) is calibrated on reference images during
+training and saved in `artifacts/metadata.json`. Inference reads that saved value;
+`tau_object_fallback` is used only if it is missing. Very small seeds are also
+filtered internally, so lowering `min_instance_area` alone may not retain them.
+Use the same encoder settings and checkpoints for training and inference.
 
 ## Method
 
@@ -184,33 +214,10 @@ The implementation follows the four blocks in the paper:
 The published default uses MLP7, AdamW, learning rate `3e-4`, Smooth-L1 loss,
 and automatic reference-based seed-threshold calibration.
 
-## Configuration
-
-`config.yaml` contains the complete public configuration. For a normal
-training/inference run, the SAM2 paths are the main settings that need
-adjustment:
-
-```yaml
-sam2_config: configs/sam2.1/sam2.1_hiera_l.yaml
-sam2_checkpoint: /path/to/sam2.1_hiera_large.pt
-```
-
-Other settings include training epochs, encoder input sizes, object
-localization threshold, watershed seed threshold, and minimum instance area.
-
-## Tests
-
-Run the lightweight unit tests without loading the large encoders:
-
-```bash
-python -m pytest -q
-```
-
-Install `pytest` first if it is not already available:
-
-```bash
-python -m pip install pytest
-```
+Both encoders remain frozen. SDF targets are normalized to `[-1, 1]`, with
+positive values inside and negative values outside. The truncation radius and
+seed threshold are estimated from references without query masks. CUDA operations
+may introduce small differences between runs.
 
 ## Citation
 
@@ -232,14 +239,20 @@ If you find this work useful, please cite:
 }
 ```
 
-## Reproducibility Notes
+## License
 
-- The SAM2 and DINOv3 encoders remain frozen.
-- The SDF convention is positive inside, negative outside, and zero at an
-  instance boundary.
-- The SDF truncation radius is estimated from the reference masks using the
-  same adaptive rule as the experiment code.
-- `tau_object` is selected from reference predictions only; query masks are
-  never used.
-- CUDA kernels may exhibit small nondeterministic differences, as in the
-  original experiments.
+The original code and bundled sample data are available under the [MIT License](LICENSE).
+SAM2, DINOv3, and their checkpoints are subject to their respective licenses.
+The paper and its reproduced figures are not covered by the code license.
+
+<details>
+<summary>Development: lightweight unit tests</summary>
+
+These tests do not load the large encoders.
+
+```bash
+python -m pip install pytest
+python -m pytest -q
+```
+
+</details>
