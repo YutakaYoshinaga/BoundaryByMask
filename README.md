@@ -18,6 +18,8 @@ Boundary Learning for Texture-Poor Industrial Parts
     |
     <a href="https://github.com/YutakaYoshinaga/BoundaryByMask">Code</a>
     |
+    <a href="https://doi.org/10.5281/zenodo.22920723">Dataset</a>
+    |
     <a href="https://arxiv.org/abs/2606.21594">arXiv</a>
     |
     IEEE Paper · Coming soon
