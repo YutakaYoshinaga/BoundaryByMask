@@ -6,6 +6,12 @@ __pycache__/
 build/
 artifacts/
 outputs/
+artifacts_*/
+outputs_*/
+comparisons/
+reports/
+experiments/
+.DS_Store
 checkpoints/*.pt
 !checkpoints/.gitkeep
 data/train/images/*

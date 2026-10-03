@@ -13,7 +13,7 @@ import torch.nn.functional as F
 from .config import Config
 from .data import find_query_images, read_bgr
 from .decoder import reconstruct_instances, save_segmentation
-from .encoders import DINOv3Encoder, SAM2Encoder, restore_prediction
+from .encoders import DINOv3Encoder, SAM2FPNEncoder
 from .localization import localize_object
 from .model import load_head, predict_feature_map
 
@@ -22,6 +22,8 @@ def _release_cuda() -> None:
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
 
 
 def run_inference(data_root: Path, artifacts: Path, output_dir: Path, config: Config) -> None:
@@ -51,7 +53,8 @@ def run_inference(data_root: Path, artifacts: Path, output_dir: Path, config: Co
         _release_cuda()
 
     print("[2/2] Regressing SDF and reconstructing instances")
-    sam = SAM2Encoder(config.sam2_config, config.sam2_checkpoint)
+    levels = metadata.get("fpn_levels", list(config.sam2_fpn_levels))
+    sam = SAM2FPNEncoder(config.sam2_config, config.sam2_checkpoint, levels)
     head = load_head(artifacts / "bbm_sdf_head.pth")
     sdf_dir = output_dir / "sdf"
     sdf_dir.mkdir(parents=True, exist_ok=True)
@@ -66,21 +69,45 @@ def run_inference(data_root: Path, artifacts: Path, output_dir: Path, config: Co
             mode="bilinear",
             align_corners=False,
         )
-        sdf = restore_prediction(prediction, resize_metadata).squeeze().numpy().astype(np.float32)
+        sdf_model = prediction[
+            ..., : resize_metadata.resized_height, : resize_metadata.resized_width
+        ].squeeze().numpy().astype(np.float32)
+        model_image = cv2.resize(
+            image,
+            (resize_metadata.resized_width, resize_metadata.resized_height),
+            interpolation=cv2.INTER_LINEAR,
+        )
         if image_path.stem in object_masks:
-            sdf[~object_masks[image_path.stem]] = -1.0
+            model_object_mask = cv2.resize(
+                object_masks[image_path.stem].astype(np.uint8),
+                (resize_metadata.resized_width, resize_metadata.resized_height),
+                interpolation=cv2.INTER_NEAREST,
+            ).astype(bool)
+            sdf_model[~model_object_mask] = -1.0
+        sdf = cv2.resize(
+            sdf_model,
+            (resize_metadata.original_width, resize_metadata.original_height),
+            interpolation=cv2.INTER_LINEAR,
+        )
         np.save(sdf_dir / f"{image_path.stem}.npy", sdf)
         visualization = ((sdf + 1.0) * 127.5).clip(0, 255).astype(np.uint8)
         cv2.imwrite(str(sdf_dir / f"{image_path.stem}.png"), cv2.applyColorMap(visualization, cv2.COLORMAP_TURBO))
-        labels = reconstruct_instances(
-            sdf,
-            image,
+        spatial_scale = resize_metadata.resized_width / resize_metadata.original_width
+        model_labels = reconstruct_instances(
+            sdf_model,
+            model_image,
             tau_object=tau_object,
             min_instance_area=config.min_instance_area,
             tau_grow=config.tau_grow,
             expand_px=config.expand_px,
             edge_weight=config.edge_weight,
+            spatial_scale=spatial_scale,
         )
+        labels = cv2.resize(
+            model_labels,
+            (resize_metadata.original_width, resize_metadata.original_height),
+            interpolation=cv2.INTER_NEAREST,
+        ).astype(np.int32)
         save_segmentation(output_dir, image_path.stem, labels, image)
         instance_count = sum(int(value) != 0 for value in np.unique(labels))
         print(f"[infer {index}/{len(images)}] {image_path.name}: instances={instance_count}")

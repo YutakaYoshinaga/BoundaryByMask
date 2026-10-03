@@ -11,9 +11,10 @@ import yaml
 class Config:
     sam2_config: str = "configs/sam2.1/sam2.1_hiera_l.yaml"
     sam2_checkpoint: str = "../sdf-project/checkpoints/sam2.1_hiera_large.pt"
-    target_long_side: int = 1792
+    target_long_side: int = 896
+    sam2_fpn_levels: tuple[int, ...] = (1, 2)
     head_depth: int = 7
-    hidden_channels: int = 128
+    hidden_channels: int = 256
     epochs: int = 100
     batch_size: int = 1
     learning_rate: float = 3e-4

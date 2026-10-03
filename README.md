@@ -31,10 +31,15 @@ Boundary Learning for Texture-Poor Industrial Parts
 
 ## Introduction
 
-**Boundary-by-Mask (BbM)** performs few-shot instance segmentation for
+**Boundary-by-Mask (BbM) v2** performs few-shot instance segmentation for
 texture-poor industrial parts from a small number of RGB images and color
 instance masks. It trains a lightweight boundary-prediction head on frozen
 SAM2 features and uses DINOv3 for object localization.
+
+Version 2 fuses the stride-16 semantic and stride-8 spatial SAM2 FPN maps,
+reduces the default SAM2 long side from 1792 to 896 pixels, and performs
+watershed reconstruction at the resized model-input resolution. The original
+published implementation remains available from the `v1.0.0` tag.
 
 To change the segmentation target, such as whole objects or individual parts,
 change the reference masks and retrain the head.
@@ -187,7 +192,8 @@ For your own data, the main settings are:
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `epochs` | `100` | Number of training epochs. |
-| `target_long_side` | `1792` | SAM2 input size; larger inputs require more memory. Keep this consistent between training and inference. |
+| `target_long_side` | `896` | SAM2 input size; keep this consistent between training and inference. |
+| `sam2_fpn_levels` | `[1, 2]` | Fuses stride-8 and stride-16 SAM2 features at stride 8. |
 | `dino_threshold` | `null` | Object-localization similarity threshold; `null` uses the 60th percentile. |
 | `min_instance_area` | `10000` | Minimum seed and output-instance area in original-image pixels. Smaller objects may require a lower value. |
 | `tau_grow` | `0.0` | SDF threshold that limits watershed growth. |
@@ -205,13 +211,16 @@ The implementation follows the four blocks in the paper:
 1. **Offline / Object:** DINOv3 features inside the reference masks are
    averaged and L2-normalized into an object prototype.
 2. **Offline / SDF:** color instance masks are converted to truncated,
-   normalized signed distance fields. A frozen SAM2 encoder and a pixel-wise
-   MLP7 head learn the SDF from a few reference pairs.
+   normalized signed distance fields. Fused stride-16/stride-8 features from a
+   frozen SAM2 encoder and a pixel-wise MLP7 head learn the SDF from a few
+   reference pairs.
 3. **Online / Object:** DINOv3 cosine similarity localizes the corresponding
    object region in each query image.
 4. **Online / SDF:** the trained head predicts an SDF. Connected components
    above the reference-calibrated seed threshold initialize an SDF- and
-   image-gradient-guided watershed reconstruction.
+   image-gradient-guided watershed reconstruction. Watershed runs at the
+   resized SAM2 input resolution and the labels are restored with nearest-neighbor
+   interpolation.
 
 The published default uses MLP7, AdamW, learning rate `3e-4`, Smooth-L1 loss,
 and automatic reference-based seed-threshold calibration.

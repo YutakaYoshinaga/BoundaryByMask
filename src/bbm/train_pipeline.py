@@ -15,7 +15,7 @@ import torch.nn.functional as F
 from .calibration import calibrate_tau
 from .config import Config
 from .data import ImageMaskPair, find_training_pairs, read_bgr
-from .encoders import DEVICE, DINOv3Encoder, ResizeMetadata, SAM2Encoder, restore_prediction
+from .encoders import DEVICE, DINOv3Encoder, ResizeMetadata, SAM2FPNEncoder, restore_prediction
 from .localization import collect_object_prototype, save_prototype
 from .model import PixelSDFHead, predict_feature_map, save_head
 from .sdf import estimate_clip_width, normalized_sdf
@@ -34,10 +34,14 @@ def _release_cuda() -> None:
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
 
 
 def _cache_references(pairs: list[ImageMaskPair], config: Config, clip_px: float) -> list[CachedReference]:
-    encoder = SAM2Encoder(config.sam2_config, config.sam2_checkpoint)
+    encoder = SAM2FPNEncoder(
+        config.sam2_config, config.sam2_checkpoint, config.sam2_fpn_levels
+    )
     references: list[CachedReference] = []
     for index, pair in enumerate(pairs, 1):
         image = read_bgr(pair.image)
@@ -177,7 +181,11 @@ def run_training(data_root: Path, output_dir: Path, config: Config) -> None:
         seed=0,
     )
     metadata = {
-        "method": "Boundary-by-Mask",
+        "method": "Boundary-by-Mask v2",
+        "sdf_encoder": "sam2_fpn_fusion",
+        "fpn_levels": list(config.sam2_fpn_levels),
+        "feature_stride": min(SAM2FPNEncoder.FPN_STRIDES[level] for level in config.sam2_fpn_levels),
+        "feature_shape": list(references[0].feature.shape),
         "reference_count": len(pairs),
         "clip_px": clip_px,
         "tau_object": tau_object,

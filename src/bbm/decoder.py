@@ -8,20 +8,40 @@ import numpy as np
 from skimage import exposure, filters, measure, segmentation
 
 
-def _object_mask(sdf: np.ndarray, threshold: float) -> np.ndarray:
+def _odd_scaled_size(size: int, spatial_scale: float) -> int:
+    scaled = max(1, int(round(size * spatial_scale)))
+    return scaled if scaled % 2 else scaled + 1
+
+
+def _object_mask(
+    sdf: np.ndarray, threshold: float, spatial_scale: float = 1.0
+) -> np.ndarray:
     binary = (sdf > threshold).astype(np.uint8)
-    binary = cv2.morphologyEx(binary, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8), iterations=1)
-    binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8), iterations=1)
+    open_size = _odd_scaled_size(5, spatial_scale)
+    close_size = _odd_scaled_size(7, spatial_scale)
+    binary = cv2.morphologyEx(
+        binary, cv2.MORPH_OPEN, np.ones((open_size, open_size), np.uint8), iterations=1
+    )
+    binary = cv2.morphologyEx(
+        binary, cv2.MORPH_CLOSE, np.ones((close_size, close_size), np.uint8), iterations=1
+    )
     count, labels = cv2.connectedComponents(binary, connectivity=8)
     kept = np.zeros_like(binary, dtype=bool)
+    minimum_area = max(1, int(round(1200 * spatial_scale * spatial_scale)))
     for label_id in range(1, count):
-        if int((labels == label_id).sum()) >= 1200:
+        if int((labels == label_id).sum()) >= minimum_area:
             kept |= labels == label_id
     return kept
 
 
-def _seeds(sdf: np.ndarray, threshold: float, min_area: int) -> np.ndarray:
-    object_mask = _object_mask(sdf, threshold).astype(np.uint8)
+def _seeds(
+    sdf: np.ndarray, threshold: float, min_area: int, spatial_scale: float = 1.0
+) -> np.ndarray:
+    object_mask = _object_mask(sdf, threshold, spatial_scale).astype(np.uint8)
+    return _seeds_from_object_mask(object_mask, min_area)
+
+
+def _seeds_from_object_mask(object_mask: np.ndarray, min_area: int) -> np.ndarray:
     count, labels = cv2.connectedComponents(object_mask, connectivity=8)
     seeds = np.zeros_like(labels, np.int32)
     next_id = 1
@@ -32,23 +52,18 @@ def _seeds(sdf: np.ndarray, threshold: float, min_area: int) -> np.ndarray:
     return seeds
 
 
-def _adaptive_parameters(sdf: np.ndarray, object_mask: np.ndarray, seeds: np.ndarray, rgb: np.ndarray) -> tuple[float, int, float]:
+def _adaptive_parameters(object_mask: np.ndarray, seeds: np.ndarray) -> tuple[float, int]:
     areas = [region.area for region in measure.regionprops(seeds) if region.label != 0]
     seed_area = float(sum(areas)) if areas else 0.0
     object_area = float(object_mask.sum())
     coverage = seed_area / max(object_area, 1.0)
     median_area = float(np.median(areas)) if areas else 0.0
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    gray = exposure.equalize_adapthist(gray, clip_limit=0.02)
-    edge = filters.sobel(gray)
-    edge = (edge - edge.min()) / (np.ptp(edge) + 1e-6)
-    edge_weight = float(np.clip(1.0 - 0.30 * np.median(edge), 0.60, 0.95))
     tau_grow = float(np.clip(0.08 + 0.12 * coverage, 0.08, 0.28))
     if coverage < 0.40 and median_area > 0:
         expand_px = int(np.clip(np.sqrt(median_area / np.pi) * 0.04, 3, 14))
     else:
         expand_px = 0
-    return tau_grow, expand_px, edge_weight
+    return tau_grow, expand_px
 
 
 def reconstruct_instances(
@@ -60,17 +75,20 @@ def reconstruct_instances(
     tau_grow: float = -1.0,
     expand_px: int = -1,
     edge_weight: float = -1.0,
+    spatial_scale: float = 1.0,
 ) -> np.ndarray:
     """Seed extraction followed by the experiment's SDF/edge watershed refine."""
-    seeds = _seeds(sdf, tau_object, min_instance_area)
+    if spatial_scale <= 0:
+        raise ValueError("spatial_scale must be positive")
+    scaled_min_area = max(1, int(round(min_instance_area * spatial_scale * spatial_scale)))
+    object_mask = _object_mask(sdf, tau_object, spatial_scale)
+    seeds = _seeds_from_object_mask(object_mask.astype(np.uint8), scaled_min_area)
     if not seeds.any():
         return seeds
-    object_mask = _object_mask(sdf, tau_object)
     rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
-    auto_tau, auto_expand, auto_edge = _adaptive_parameters(sdf, object_mask, seeds, rgb)
+    auto_tau, auto_expand = _adaptive_parameters(object_mask, seeds)
     tau_grow = auto_tau if tau_grow < 0 else tau_grow
-    expand_px = auto_expand if expand_px < 0 else expand_px
-    edge_weight = auto_edge if edge_weight < 0 else edge_weight
+    expand_px = auto_expand if expand_px < 0 else int(round(expand_px * spatial_scale))
     allowed = sdf > tau_grow
     allowed_or_seed = allowed | (seeds > 0)
     ys, xs = np.where(allowed_or_seed)
@@ -86,12 +104,14 @@ def reconstruct_instances(
     gray = exposure.equalize_adapthist(gray, clip_limit=0.02)
     edge = filters.sobel(gray).astype(np.float32)
     edge = (edge - edge.min()) / (np.ptp(edge) + 1e-6)
+    if edge_weight < 0:
+        edge_weight = float(np.clip(1.0 - 0.30 * np.median(edge), 0.60, 0.95))
     energy += edge_weight * edge
     refined = segmentation.watershed(energy, markers=markers, mask=allowed[y0:y1, x0:x1], watershed_line=False)
     labels = np.zeros_like(seeds, np.int32)
     labels[y0:y1, x0:x1] = refined.astype(np.int32)
     for region in measure.regionprops(labels):
-        if region.area < min_instance_area:
+        if region.area < scaled_min_area:
             labels[labels == region.label] = 0
     return labels
 
@@ -119,4 +139,3 @@ def save_segmentation(output_dir: str | Path, stem: str, labels: np.ndarray, ima
     image_masks.mkdir(parents=True, exist_ok=True)
     for label_id in sorted(int(value) for value in np.unique(labels) if value != 0):
         cv2.imwrite(str(image_masks / f"mask_{label_id:02d}.png"), (labels == label_id).astype(np.uint8) * 255)
-

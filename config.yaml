@@ -3,9 +3,11 @@ sam2_config: configs/sam2.1/sam2.1_hiera_l.yaml
 sam2_checkpoint: checkpoints/sam2.1_hiera_large.pt
 
 # Image encoder and SDF head. These are the values used by the experiment code.
-target_long_side: 1792
+target_long_side: 896
+# Fuse SAM2 stride-8 and stride-16 maps at stride 8.
+sam2_fpn_levels: [1, 2]
 head_depth: 7
-hidden_channels: 128
+hidden_channels: 256
 epochs: 100
 batch_size: 1
 learning_rate: 0.0003
