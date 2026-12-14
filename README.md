@@ -1,33 +1,24 @@
-<h1 align="center">
-Boundary-by-Mask: Few-Shot Instance Segmentation with Mask-Conditioned
-Boundary Learning for Texture-Poor Industrial Parts
-</h1>
+<h1 align="center">Boundary-by-Mask</h1>
+
+<p align="center"><strong>Few-Shot Instance Segmentation with Mask-Conditioned Boundary Learning<br>for Texture-Poor Industrial Parts</strong></p>
+
+<p align="center">Yutaka Yoshinaga<sup>1</sup> · Naoya Chiba<sup>2</sup> · Koichi Hashimoto<sup>1</sup><br>
+<sup>1</sup>Tohoku University · <sup>2</sup>Osaka University</p>
+
+<p align="center"><strong>IROS 2026</strong> &nbsp;·&nbsp; pp. 10304–10311</p>
 
 <p align="center">
-    Yutaka Yoshinaga<sup>1</sup> · Naoya Chiba<sup>2</sup> · Koichi Hashimoto<sup>1</sup>
+<a href="https://ieeexplore.ieee.org/abstract/document/11776242"><strong>IEEE Paper</strong></a> ·
+<a href="https://yutakayoshinaga.github.io/BoundaryByMask-website/">Project Page</a> ·
+<a href="https://yutakayoshinaga.github.io/BoundaryByMask-website/#method">Video (51 s)</a> ·
+<a href="https://github.com/YutakaYoshinaga/BoundaryByMask">Code</a> ·
+<a href="./data/">Sample data</a> ·
+<a href="https://arxiv.org/abs/2606.21594">arXiv</a> ·
+<a href="#citation">BibTeX</a>
 </p>
 
-<p align="center">
-    <sup>1</sup>Tohoku University · <sup>2</sup>Osaka University
-</p>
-
-<h3 align="center">IROS 2026 Accepted Paper</h3>
-
-<p align="center">
-    <a href="https://yutakayoshinaga.github.io/BoundaryByMask-website/">Project Page</a>
-    |
-    <a href="https://github.com/YutakaYoshinaga/BoundaryByMask">Code</a>
-    |
-    <a href="https://doi.org/10.5281/zenodo.22920723">Dataset</a>
-    |
-    <a href="https://arxiv.org/abs/2606.21594">arXiv</a>
-    |
-    IEEE Paper · Coming soon
-</p>
-
-<p align="center">
-    <img src="./docs/assets/method-overview.jpg" width="90%">
-</p>
+<a href="https://yutakayoshinaga.github.io/BoundaryByMask-website/"><img src="./docs/assets/teaser.jpg" width="100%" alt="A pile of screws, the predicted signed distance field, and individual instance masks"></a>
+<p align="center"><em>RGB input &nbsp; → &nbsp; Signed distance field &nbsp; → &nbsp; Instance masks</em></p>
 
 ## Introduction
 
@@ -200,6 +191,10 @@ Use the same encoder settings and checkpoints for training and inference.
 
 ## Method
 
+[Watch the 51-second walkthrough](https://yutakayoshinaga.github.io/BoundaryByMask-website/#method)
+
+![Offline adaptation and online inference](./docs/assets/method-overview.jpg)
+
 The implementation follows the four blocks in the paper:
 
 1. **Offline / Object:** DINOv3 features inside the reference masks are
@@ -226,18 +221,13 @@ may introduce small differences between runs.
 If you find this work useful, please cite:
 
 ```bibtex
-@misc{yoshinaga2026boundary,
-  title         = {Boundary-by-Mask: Few-Shot Instance Segmentation with
-                   Mask-Conditioned Boundary Learning for Texture-Poor
-                   Industrial Parts},
-  author        = {Yoshinaga, Yutaka and Chiba, Naoya and Hashimoto, Koichi},
-  year          = {2026},
-  eprint        = {2606.21594},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.CV},
-  doi           = {10.48550/arXiv.2606.21594},
-  url           = {https://arxiv.org/abs/2606.21594},
-  note          = {Accepted to IROS 2026}
+@inproceedings{yoshinaga2026boundary,
+  author = {Yoshinaga, Yutaka and Chiba, Naoya and Hashimoto, Koichi},
+  title = {Boundary-by-Mask: Few-Shot Instance Segmentation with Mask-Conditioned Boundary Learning for Texture-Poor Industrial Parts},
+  booktitle = {2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+  year = {2026},
+  pages = {10304--10311},
+  doi = {10.1109/IROS61738.2026.11776242}
 }
 ```
 
