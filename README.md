@@ -34,6 +34,14 @@ change the reference masks and retrain the head.
     <img src="./docs/assets/qualitative-results.jpg" width="90%">
 </p>
 
+## Few-shot performance
+
+BbM reaches **0.43 COCO AP (50–95) with two reference pairs**, matching YOLOv11-seg with five. At ten pairs, BbM scores 0.53 and YOLOv11-seg scores 0.55.
+
+<p align="center"><img src="./docs/assets/reference-ap.svg" width="49%" alt="AP versus number of reference pairs"><img src="./docs/assets/trainable.svg" width="49%" alt="66K trainable parameters for BbM versus 10.1M for YOLOv11-seg small"></p>
+
+[Table II](https://ieeexplore.ieee.org/abstract/document/11776242) uses YOLOv11-seg (m) for one reference and (s) for two, five and ten. The parameter comparison is for the small variant and counts only trainable weights.
+
 ## Installation
 
 Python 3.10+ is required. An NVIDIA GPU with CUDA-enabled PyTorch is recommended.
